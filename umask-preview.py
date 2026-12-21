@@ -5,15 +5,22 @@ import stat
 import re
 
 if sys.argv[1:] in (["-h"], ["--help"]):
-    print("Usage: python3 umask-preview.py OCTAL_MASK")
+    print("Usage: python3 umask-preview.py OCTAL_MASK [REQUESTED_MODE]")
     print(__doc__)
     print('Models requests for 0666 files and 0777 directories without default ACLs. Applications can request more restrictive permissions.')
     print('Example: python3 umask-preview.py 027')
     sys.exit(0)
 
+if len(sys.argv) not in (2, 3):
+    sys.exit('Expected a mask and optional requested mode')
 mask = sys.argv[1]
 if not re.fullmatch(r'0?[0-7]{3}',mask):
     sys.exit('Use a three-digit octal mask with optional leading zero')
-for label, requested in [('file',0o666),('directory',0o777)]:
+modes = [('file', 0o666), ('directory', 0o777)]
+if len(sys.argv) == 3:
+    if not re.fullmatch(r'0?[0-7]{3}', sys.argv[2]):
+        sys.exit('Expected an octal requested mode')
+    modes = [('custom', int(sys.argv[2], 8))]
+for label, requested in modes:
     result = requested & ~int(mask,8)
     print(f'{label} {result:04o} {stat.filemode(result)[1:]}')
