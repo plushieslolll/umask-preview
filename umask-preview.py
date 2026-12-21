@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """Preview Linux file and directory permissions from a umask"""
+import json
 import sys
 import stat
 import re
 
+jsonl = sys.argv[1:2] == ['--jsonl']
+if jsonl:
+    del sys.argv[1]
+
 if sys.argv[1:] in (["-h"], ["--help"]):
-    print("Usage: python3 umask-preview.py OCTAL_MASK [REQUESTED_MODE]")
+    print("Usage: python3 umask-preview.py [--jsonl] OCTAL_MASK [REQUESTED_MODE]")
     print(__doc__)
+    print('Use --jsonl first for one JSON object per result.')
     print('Models requests for 0666 files and 0777 directories without default ACLs. Applications can request more restrictive permissions.')
     print('Example: python3 umask-preview.py 027')
     sys.exit(0)
@@ -23,4 +29,12 @@ if len(sys.argv) == 3:
     modes = [('custom', int(sys.argv[2], 8))]
 for label, requested in modes:
     result = requested & ~int(mask,8)
-    print(f'{label} {result:04o} {stat.filemode(result)[1:]}')
+    if jsonl:
+        print(json.dumps({
+            'kind': label,
+            'requested': f'{requested:04o}',
+            'mode': f'{result:04o}',
+            'permissions': stat.filemode(result)[1:],
+        }, allow_nan=False))
+    else:
+        print(f'{label} {result:04o} {stat.filemode(result)[1:]}')
